@@ -1,6 +1,8 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/models/shipment_status.dart';
+
 /// SQLite өгөгдлийн сан. Схемийн тайлбар: lib/doc/schema.md
 class AppDatabase {
   AppDatabase._(this.db);
@@ -28,7 +30,12 @@ class AppDatabase {
     return AppDatabase._(db);
   }
 
-  static const createStatements = <String>[
+  /// 'registered', 'at_warehouse', ... : CHECK constraint-д ашиглана.
+  static final _statuses = ShipmentStatus.values
+      .map((s) => "'${s.dbValue}'")
+      .join(', ');
+
+  static final createStatements = <String>[
     '''
     CREATE TABLE users (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,11 +52,13 @@ class AppDatabase {
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
       owner_id      INTEGER NOT NULL
                     REFERENCES users(id) ON DELETE CASCADE,
-      tracking_code TEXT    NOT NULL UNIQUE,
+      tracking_code TEXT    NOT NULL UNIQUE
+                    CHECK (length(tracking_code) BETWEEN 8 AND 20),
       description   TEXT    NOT NULL,
-      weight_kg     REAL,
-      price_mnt     INTEGER,
-      status        TEXT    NOT NULL DEFAULT 'registered',
+      weight_kg     REAL    CHECK (weight_kg > 0 AND weight_kg <= 1000),
+      price_mnt     INTEGER CHECK (price_mnt >= 3000),
+      status        TEXT    NOT NULL DEFAULT 'registered'
+                    CHECK (status IN ($_statuses)),
       created_at    TEXT    NOT NULL,
       updated_at    TEXT    NOT NULL
     )''',
@@ -58,7 +67,7 @@ class AppDatabase {
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       shipment_id INTEGER NOT NULL
                   REFERENCES shipments(id) ON DELETE CASCADE,
-      status      TEXT    NOT NULL,
+      status      TEXT    NOT NULL CHECK (status IN ($_statuses)),
       changed_at  TEXT    NOT NULL
     )''',
     'CREATE INDEX idx_shipments_owner ON shipments(owner_id)',

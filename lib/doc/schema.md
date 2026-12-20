@@ -53,3 +53,40 @@ erDiagram
 | `shipments` | `Shipment` |
 | `status_history` | `StatusHistory` |
 | — | `ShipmentStatus` (enum, `next`) |
+
+## SQLite CHECK дүрмүүд (даалгаврын 4-р хэсгээс)
+
+| Багана | Дүрэм |
+|---|---|
+| `users.phone` | UNIQUE (давхардахгүй) |
+| `users.role` | `user` эсвэл `admin` |
+| `shipments.tracking_code` | UNIQUE, 8–20 тэмдэгт (латин үсэг/тоо, том үсгийг Dart validator шалгана) |
+| `shipments.weight_kg` | `0 < жин ≤ 1000` эсвэл `NULL` |
+| `shipments.price_mnt` | `≥ 3000` эсвэл `NULL` |
+| `status` | Дээрх 5 утгын аль нэг |
+
+Төлөвийн дараалал, «жинг зөвхөн Агуулахад ирсэн төлөвт» гэх мэт дүрмийг `lib/domain/shipment_rules.dart` шалгана.
+Төлөв солих болон түүх бичих үйлдэл нэг transaction дотор хийгдэнэ.
+
+## Firebase (Cloud Firestore)
+
+SQLite нь төхөөрөмж дээрх өгөгдөл, Firestore нь серверийн хуулбар. Ролийг Security Rules хамгаална.
+
+```
+users/{uid}                          ← Firebase Auth uid
+    name, phone, role, createdAt
+shipments/{trackingCode}             ← трак код UNIQUE тул doc id болно
+    ownerUid, ownerName, ownerPhone,
+    description, weightKg, priceMnt,
+    status, createdAt, updatedAt
+shipments/{trackingCode}/history/{autoId}
+    status, changedAt
+```
+
+Security Rules-ийн гол санаа:
+
+- `isAdmin()` = `get(/users/$(request.auth.uid)).data.role == 'admin'`
+- `users/{uid}`: зөвхөн өөрөө эсвэл админ уншина. Хэрэглэгч өөрийн `role`-ийг `user`-ээс өөр болгож чадахгүй.
+- `shipments`: хэрэглэгч зөвхөн `ownerUid == request.auth.uid` бичлэгээ уншина. Үүсгэхдээ `status == 'registered'`, `weightKg == null` байх ёстой. Засах, устгахыг зөвхөн `registered` төлөвт зөвшөөрнө.
+- Жин, үнэ, төлөвийг зөвхөн админ өөрчилнө.
+- `history`: хэрэглэгч уншина, зөвхөн админ бичнэ.
