@@ -1,35 +1,63 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import 'ui/user/user_home.dart';
+import 'router/app_router.dart';
+import 'state/auth_provider.dart';
 
-// TODO: Set up MultiProvider and MaterialApp.router.
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Загварын заавраас (lib/doc/cargo_sketch.png).
+abstract final class AppColors {
+  static const blue = Color(0xFF2B45B5);
+  static const paper = Color(0xFFEDECE8);
+  static const card = Color(0xFFFFFFFF);
+}
 
-  // This widget is the root of your application.
+class CargoApp extends StatefulWidget {
+  const CargoApp({super.key});
+
+  @override
+  State<CargoApp> createState() => _CargoAppState();
+}
+
+class _CargoAppState extends State<CargoApp> {
+  // Router-ийг нэг л удаа үүсгэнэ: build бүрт шинээр үүсгэвэл навигаци алдагдана.
+  late final GoRouter _router = createRouter(context.read<AuthProvider>());
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.blue,
+      primary: AppColors.blue,
+      surface: AppColors.paper,
+    );
+    const radius = BorderRadius.all(Radius.circular(12));
+
+    return MaterialApp.router(
+      title: 'Silk Road Cargo',
+      debugShowCheckedModeBanner: false,
+      routerConfig: _router,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: scheme,
+        scaffoldBackgroundColor: AppColors.paper,
+        appBarTheme: const AppBarTheme(backgroundColor: AppColors.paper),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.card,
+          border: OutlineInputBorder(borderRadius: radius),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            shape: const StadiumBorder(),
+          ),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }

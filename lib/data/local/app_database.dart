@@ -1,7 +1,10 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/config.dart';
+import '../../domain/models/app_user.dart';
 import '../../domain/models/shipment_status.dart';
+import 'password_hasher.dart';
 
 /// SQLite өгөгдлийн сан. Схемийн тайлбар: lib/doc/schema.md
 class AppDatabase {
@@ -24,7 +27,7 @@ class AppDatabase {
           batch.execute(sql);
         }
         await batch.commit(noResult: true);
-        // TODO: Seed the admin account (needs config + password_hasher).
+        await _seedAdmin(db);
       },
     );
     return AppDatabase._(db);
@@ -73,6 +76,19 @@ class AppDatabase {
     'CREATE INDEX idx_shipments_owner ON shipments(owner_id)',
     'CREATE INDEX idx_history_shipment ON status_history(shipment_id)',
   ];
+
+  /// Туршилтын админ: зөвхөн өгөгдлийн сан анх үүсэхэд нэг удаа нэмэгдэнэ.
+  static Future<void> _seedAdmin(Database db) {
+    final salt = PasswordHasher.generateSalt();
+    return db.insert('users', {
+      'name': AppConfig.adminName,
+      'phone': AppConfig.adminPhone,
+      'password_hash': PasswordHasher.hash(AppConfig.adminPassword, salt),
+      'salt': salt,
+      'role': UserRole.admin.dbValue,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
 
   Future<void> close() => db.close();
 }

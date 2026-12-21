@@ -2,6 +2,16 @@
 
 A Flutter-based cargo tracking and shipment management application with user authentication, admin controls, status tracking, and automated pricing.
 
+## Туршилтын админ
+
+Өгөгдлийн сан анх үүсэхэд автоматаар нэмэгдэнэ (`lib/core/config.dart`).
+
+| Утас | Нууц үг |
+|---|---|
+| `99000000` | `admin123` |
+
+Аппаас бүртгүүлсэн хүн үргэлж «Хэрэглэгч» ролетой.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
