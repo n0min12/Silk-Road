@@ -24,6 +24,9 @@ class _WrongPasswordRepository implements AuthRepository {
 
   @override
   Future<AppUser?> findById(int id) async => null;
+
+  @override
+  Future<void> logout() async {}
 }
 
 Future<void> pumpLogin(WidgetTester tester) async {

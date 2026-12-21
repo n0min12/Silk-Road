@@ -61,6 +61,7 @@ class AuthProvider extends ChangeNotifier {
   );
 
   Future<void> logout() async {
+    await _repository.logout();
     await _session.clear();
     _user = null;
     _error = null;

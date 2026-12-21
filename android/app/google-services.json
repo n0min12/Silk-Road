@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "690409252891",
+    "project_id": "silk-road-1707a",
+    "storage_bucket": "silk-road-1707a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:690409252891:android:3b979ca3ba0052f62830be",
+        "android_client_info": {
+          "package_name": "mn.edu.silk_road"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDaRDB02p1JSkGzn2PfPWA_rFb9UMJWZNk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

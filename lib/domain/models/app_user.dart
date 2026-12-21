@@ -21,6 +21,7 @@ class AppUser {
     required this.phone,
     required this.role,
     required this.createdAt,
+    this.firebaseUid,
   });
 
   final int id;
@@ -28,6 +29,9 @@ class AppUser {
   final String phone;
   final UserRole role;
   final DateTime createdAt;
+
+  /// Firebase Auth-ийн uid. Зөвхөн төхөөрөмж дээр (offline) нэвтэрсэн бол `null`.
+  final String? firebaseUid;
 
   bool get isAdmin => role == UserRole.admin;
 
@@ -37,6 +41,7 @@ class AppUser {
     phone: map['phone'] as String,
     role: UserRole.fromDb(map['role'] as String),
     createdAt: DateTime.parse(map['created_at'] as String),
+    firebaseUid: map['firebase_uid'] as String?,
   );
 
   Map<String, Object?> toMap() => {
@@ -45,5 +50,6 @@ class AppUser {
     'phone': phone,
     'role': role.dbValue,
     'created_at': createdAt.toIso8601String(),
+    'firebase_uid': firebaseUid,
   };
 }

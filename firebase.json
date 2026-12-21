@@ -1,0 +1,26 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-east2",
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "silk-road-1707a",
+          "appId": "1:690409252891:android:3b979ca3ba0052f62830be",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "silk-road-1707a",
+          "configurations": {
+            "android": "1:690409252891:android:3b979ca3ba0052f62830be"
+          }
+        }
+      }
+    }
+  }
+}

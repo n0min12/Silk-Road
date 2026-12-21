@@ -13,7 +13,7 @@ class AppDatabase {
   final Database db;
 
   static const _fileName = 'silk_road.db';
-  static const _version = 1;
+  static const _version = 2;
 
   static Future<AppDatabase> open() async {
     final path = join(await getDatabasesPath(), _fileName);
@@ -28,6 +28,12 @@ class AppDatabase {
         }
         await batch.commit(noResult: true);
         await _seedAdmin(db);
+      },
+      onUpgrade: (db, oldVersion, _) async {
+        // v2: Firebase Auth-ийн uid-ийг хадгалах багана.
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE users ADD COLUMN firebase_uid TEXT');
+        }
       },
     );
     return AppDatabase._(db);
@@ -48,7 +54,8 @@ class AppDatabase {
       salt          TEXT    NOT NULL,
       role          TEXT    NOT NULL DEFAULT 'user'
                     CHECK (role IN ('user', 'admin')),
-      created_at    TEXT    NOT NULL
+      created_at    TEXT    NOT NULL,
+      firebase_uid  TEXT
     )''',
     '''
     CREATE TABLE shipments (

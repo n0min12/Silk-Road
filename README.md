@@ -11,6 +11,13 @@ A Flutter-based cargo tracking and shipment management application with user aut
 | `99000000` | `admin123` |
 
 Аппаас бүртгүүлсэн хүн үргэлж «Хэрэглэгч» ролетой.
+Админ Firebase Auth-д ч мөн бүртгэлтэй (`99000000@silkroad.app`), Firestore-д `users/{uid}.role = 'admin'`.
+
+## Firebase
+
+- Төсөл: `silk-road-1707a`, Firestore (Standard, `asia-east2`), Authentication: Email/Password.
+- Security Rules: `firestore.rules` → `firebase deploy --only firestore:rules`
+- Нэмэлт сангууд: `firebase_core`, `firebase_auth`, `cloud_firestore` (даалгаврын Firebase шаардлага), `material_ui` (Flutter-ийн Material сан).
 
 ## Getting Started
 

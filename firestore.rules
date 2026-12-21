@@ -1,0 +1,132 @@
+rules_version = '2';
+
+// Silk Road Cargo — ролийг Security Rules-ээр хамгаална.
+// Бүтэц: lib/doc/schema.md («Firebase» хэсэг).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Туслах функцууд ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // Роль клиентээс биш, users/{uid} баримтаас уншигдана.
+    function isAdmin() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Туршилтын админы и-мэйл (lib/core/config.dart-тай ижил).
+    function adminEmail() {
+      return '99000000@silkroad.app';
+    }
+
+    // Төлөвийн дараалал: зөвхөн нэг алхам урагш.
+    function nextStatus(status) {
+      return {
+        'registered': 'at_warehouse',
+        'at_warehouse': 'in_transit',
+        'in_transit': 'arrived_ub',
+        'arrived_ub': 'delivered'
+      }[status];
+    }
+
+    // ---------- users/{uid} ----------
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Хүн зөвхөн өөрийн баримтыг үүсгэнэ. Роль нь үргэлж 'user';
+      // 'admin'-ийг зөвхөн туршилтын админы и-мэйл авч чадна.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'role', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.auth.token.email == request.resource.data.phone + '@silkroad.app'
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.role == 'user'
+            || (request.resource.data.role == 'admin'
+                && request.auth.token.email == adminEmail()));
+
+      // Роль хэзээ ч өөрчлөгдөхгүй.
+      allow update, delete: if false;
+    }
+
+    // ---------- shipments/{trackingCode} ----------
+
+    match /shipments/{code} {
+      function isOwner(data) {
+        return signedIn() && data.ownerUid == request.auth.uid;
+      }
+
+      // Хэрэглэгч зөвхөн өөрийнхийг, админ бүгдийг уншина.
+      allow read: if isAdmin() || isOwner(resource.data);
+
+      // Хэрэглэгч ачаа нэмнэ: «Бүртгүүлсэн», жингүй, үнэгүй.
+      allow create: if isOwner(request.resource.data)
+        && code == request.resource.data.trackingCode
+        && code.matches('^[A-Z0-9]{8,20}$')
+        && request.resource.data.status == 'registered'
+        && request.resource.data.weightKg == null
+        && request.resource.data.priceMnt == null;
+
+      // Хэрэглэгч: зөвхөн «Бүртгүүлсэн» төлөвт, зөвхөн тайлбарыг засна.
+      allow update: if isOwner(resource.data)
+        && resource.data.status == 'registered'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['description', 'updatedAt']);
+
+      // Админ: жин, үнэ, төлөв. Төлөв зөвхөн нэг алхам урагш.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['weightKg', 'priceMnt', 'status', 'updatedAt'])
+        && (request.resource.data.status == resource.data.status
+            || request.resource.data.status == nextStatus(resource.data.status))
+        // Жин зөвхөн «Агуулахад ирсэн» төлөвт, 0 < жин ≤ 1000.
+        && ((request.resource.data.weightKg == resource.data.weightKg
+             && request.resource.data.priceMnt == resource.data.priceMnt)
+            || (resource.data.status == 'at_warehouse'
+                && request.resource.data.weightKg is number
+                && request.resource.data.weightKg > 0
+                && request.resource.data.weightKg <= 1000
+                && request.resource.data.priceMnt is int
+                && request.resource.data.priceMnt >= 3000))
+        // Жингүй ачааг «Тээвэрлэж байна» болгохгүй.
+        && (request.resource.data.status != 'in_transit'
+            || request.resource.data.weightKg != null);
+
+      // Хэрэглэгч зөвхөн «Бүртгүүлсэн» төлөвт устгана. Админ устгахгүй.
+      allow delete: if isOwner(resource.data) && resource.data.status == 'registered';
+
+      // ---------- shipments/{code}/history/{id} ----------
+
+      match /history/{id} {
+        function shipmentPath() {
+          return /databases/$(database)/documents/shipments/$(code);
+        }
+
+        allow read: if isAdmin() || isOwner(get(shipmentPath()).data);
+
+        // Админ төлөв солиход; хэрэглэгч зөвхөн ачаа нэмэхдээ анхны
+        // «Бүртгүүлсэн» бичлэгийг (ачаатай нэг batch-д) үүсгэнэ.
+        allow create: if request.resource.data.keys().hasOnly(['status', 'changedAt'])
+          && (isAdmin()
+              || (isOwner(getAfter(shipmentPath()).data)
+                  && getAfter(shipmentPath()).data.status == 'registered'
+                  && request.resource.data.status == 'registered'));
+
+        // Түүх өөрчлөгдөхгүй. Ачаагаа устгахад л хамт устана.
+        allow update: if false;
+        allow delete: if isOwner(get(shipmentPath()).data)
+          && get(shipmentPath()).data.status == 'registered';
+      }
+    }
+  }
+}

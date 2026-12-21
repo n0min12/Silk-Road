@@ -19,6 +19,8 @@ abstract interface class AuthRepository {
   Future<AppUser> login({required String phone, required String password});
 
   Future<AppUser?> findById(int id);
+
+  Future<void> logout();
 }
 
 class SqliteAuthRepository implements AuthRepository {
@@ -28,7 +30,14 @@ class SqliteAuthRepository implements AuthRepository {
 
   Database get _db => _database.db;
 
-  static const _publicColumns = ['id', 'name', 'phone', 'role', 'created_at'];
+  static const _publicColumns = [
+    'id',
+    'name',
+    'phone',
+    'role',
+    'created_at',
+    'firebase_uid',
+  ];
 
   @override
   Future<AppUser> register({
@@ -99,5 +108,73 @@ class SqliteAuthRepository implements AuthRepository {
       limit: 1,
     );
     return rows.isEmpty ? null : AppUser.fromMap(rows.first);
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  Future<AppUser?> findByPhone(String phone) async {
+    final rows = await _db.query(
+      'users',
+      columns: _publicColumns,
+      where: 'phone = ?',
+      whereArgs: [phone.trim()],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : AppUser.fromMap(rows.first);
+  }
+
+  /// Firebase-ээр амжилттай нэвтэрсний дараа төхөөрөмж дээрх хуулбарыг
+  /// шинэчилнэ: утсаар нь олоод update, байхгүй бол insert. Нууц үгийн hash
+  /// шинэчлэгдэх тул дараа нь интернетгүй үед ч нэвтэрч болно.
+  ///
+  /// REPLACE ашиглахгүй: мөрийг устгаад дахин нэмбэл id өөрчлөгдөж, CASCADE
+  /// хэрэглэгчийн ачааг устгана.
+  Future<AppUser> upsertUser({
+    required String name,
+    required String phone,
+    required String password,
+    required UserRole role,
+    required String firebaseUid,
+  }) {
+    return _db.transaction((txn) async {
+      final salt = PasswordHasher.generateSalt();
+      final values = {
+        'name': name.trim(),
+        'password_hash': PasswordHasher.hash(password, salt),
+        'salt': salt,
+        'role': role.dbValue,
+        'firebase_uid': firebaseUid,
+      };
+      final existing = await txn.query(
+        'users',
+        columns: ['id', 'created_at'],
+        where: 'phone = ?',
+        whereArgs: [phone.trim()],
+        limit: 1,
+      );
+      final int id;
+      final DateTime createdAt;
+      if (existing.isEmpty) {
+        createdAt = DateTime.now();
+        id = await txn.insert('users', {
+          ...values,
+          'phone': phone.trim(),
+          'created_at': createdAt.toIso8601String(),
+        });
+      } else {
+        id = existing.first['id'] as int;
+        createdAt = DateTime.parse(existing.first['created_at'] as String);
+        await txn.update('users', values, where: 'id = ?', whereArgs: [id]);
+      }
+      return AppUser(
+        id: id,
+        name: name.trim(),
+        phone: phone.trim(),
+        role: role,
+        createdAt: createdAt,
+        firebaseUid: firebaseUid,
+      );
+    });
   }
 }
