@@ -5,7 +5,9 @@ import '../ui/admin/admin_home.dart';
 import '../ui/auth/login.dart';
 import '../ui/auth/register.dart';
 import '../ui/auth/splash.dart';
+import '../ui/user/shipment_form.dart';
 import '../ui/user/user_home.dart';
+import '../ui/shipment/shipment_detail.dart';
 
 abstract final class Routes {
   static const splash = '/splash';
@@ -13,6 +15,11 @@ abstract final class Routes {
   static const register = '/register';
   static const user = '/user';
   static const admin = '/admin';
+
+  // Хэрэглэгчийн ачаа: /user-ийн дэд замууд тул «буцах» нүүр рүү очно.
+  static const newShipment = '/user/new';
+  static String shipment(int id) => '/user/shipments/$id';
+  static String editShipment(int id) => '/user/shipments/$id/edit';
 }
 
 GoRouter createRouter(AuthProvider auth) => GoRouter(
@@ -30,10 +37,31 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
     GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
     GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
     GoRoute(path: Routes.register, builder: (_, _) => const RegisterScreen()),
-    GoRoute(path: Routes.user, builder: (_, _) => const UserHomeScreen()),
+    GoRoute(
+      path: Routes.user,
+      builder: (_, _) => const UserHomeScreen(),
+      routes: [
+        GoRoute(path: 'new', builder: (_, _) => const ShipmentFormScreen()),
+        GoRoute(
+          path: 'shipments/:id',
+          builder: (_, state) =>
+              ShipmentDetailScreen(id: _id(state.pathParameters['id'])),
+          routes: [
+            GoRoute(
+              path: 'edit',
+              builder: (_, state) =>
+                  ShipmentFormScreen(editId: _id(state.pathParameters['id'])),
+            ),
+          ],
+        ),
+      ],
+    ),
     GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomeScreen()),
   ],
 );
+
+/// Буруу id (`/user/shipments/abc`) → -1: дэлгэц «олдсонгүй» гэж харуулна.
+int _id(String? raw) => int.tryParse(raw ?? '') ?? -1;
 
 /// Router-ийн хамгаалалт. Цэвэр функц тул unit тестээр шалгаж болно.
 /// `null` = хүссэн зам руугаа явна, бусад үед буцаах зам.

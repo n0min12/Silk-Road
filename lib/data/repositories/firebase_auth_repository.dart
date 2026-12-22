@@ -16,6 +16,11 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
+  static String _phoneToEmail(String phone) {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    return '$digits@silkroad.local';
+  }
+
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
       _firestore.collection('users').doc(uid);
 
@@ -28,7 +33,7 @@ class FirebaseAuthRepository implements AuthRepository {
     final UserCredential cred;
     try {
       cred = await _auth.createUserWithEmailAndPassword(
-        email: AppConfig.phoneToEmail(phone),
+        email: _phoneToEmail(phone),
         password: password,
       );
     } on FirebaseAuthException catch (e) {
@@ -68,7 +73,7 @@ class FirebaseAuthRepository implements AuthRepository {
     final UserCredential cred;
     try {
       cred = await _auth.signInWithEmailAndPassword(
-        email: AppConfig.phoneToEmail(phone),
+        email: _phoneToEmail(phone),
         password: password,
       );
     } on FirebaseAuthException catch (e) {

@@ -11,10 +11,4 @@ abstract final class AppConfig {
   static const adminName = 'Админ';
   static const adminPhone = '99000000';
   static const adminPassword = 'admin123';
-
-  /// Firebase Auth утсаар биш и-мэйлээр нэвтэрдэг тул утсыг
-  /// `99112233@silkroad.app` хэлбэрийн и-мэйл болгоно. firestore.rules-тэй ижил.
-  static const emailDomain = 'silkroad.app';
-
-  static String phoneToEmail(String phone) => '${phone.trim()}@$emailDomain';
 }

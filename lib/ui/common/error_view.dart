@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+import 'mascot.dart';
+
+/// Загвар: «Төлөв · Алдаа».
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.message, this.onRetry});
 
@@ -8,25 +12,23 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 48,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            Text('Алдаа гарлаа', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
+            const MascotImage(Mascot.confused, size: 180),
+            const SizedBox(height: 24),
+            const Text('Алдаа гарлаа', style: AppText.section),
+            const SizedBox(height: 12),
+            Text(message, style: AppText.subtitle, textAlign: TextAlign.center),
             if (onRetry != null) ...[
-              const SizedBox(height: 24),
-              OutlinedButton(
+              const SizedBox(height: 28),
+              FilledButton(
+                style: AppButtons.secondary.copyWith(
+                  minimumSize: const WidgetStatePropertyAll(Size(180, 48)),
+                ),
                 onPressed: onRetry,
                 child: const Text('Дахин оролдох'),
               ),

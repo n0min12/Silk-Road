@@ -15,8 +15,9 @@ class AppDatabase {
   static const _fileName = 'silk_road.db';
   static const _version = 2;
 
-  static Future<AppDatabase> open() async {
-    final path = join(await getDatabasesPath(), _fileName);
+  /// [path]-ийг тестэд `inMemoryDatabasePath` болгож дамжуулна.
+  static Future<AppDatabase> open({String? path}) async {
+    path ??= join(await getDatabasesPath(), _fileName);
     final db = await openDatabase(
       path,
       version: _version,

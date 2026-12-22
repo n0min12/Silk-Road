@@ -37,6 +37,17 @@ abstract final class Validators {
     return null;
   }
 
+  static const descriptionMaxLength = 200;
+
+  static String? description(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return 'Барааны тайлбараа оруулна уу';
+    if (v.length > descriptionMaxLength) {
+      return 'Тайлбар $descriptionMaxLength тэмдэгтээс ихгүй';
+    }
+    return null;
+  }
+
   static String? weight(String? value) {
     final v = value?.trim().replaceAll(',', '.') ?? '';
     if (v.isEmpty) return 'Жингээ оруулна уу';

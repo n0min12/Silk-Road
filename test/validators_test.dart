@@ -31,4 +31,19 @@ void main() {
     expect(Validators.name('   '), isNotNull);
     expect(Validators.name('Бат'), isNull);
   });
+
+  test('трак код 8–20 латин үсэг, тоо', () {
+    expect(Validators.trackingCode('YT2026120501CN'), isNull);
+    expect(Validators.trackingCode('abc12345'), isNull);
+    expect(Validators.trackingCode('ABC1234'), isNotNull); // 7 тэмдэгт
+    expect(Validators.trackingCode('A' * 21), isNotNull);
+    expect(Validators.trackingCode('YT-2026-12'), isNotNull);
+  });
+
+  test('барааны тайлбар хоосон биш, 200 тэмдэгтээс ихгүй', () {
+    expect(Validators.description('  '), isNotNull);
+    expect(Validators.description('Гутал, 2 хос'), isNull);
+    expect(Validators.description('а' * 200), isNull);
+    expect(Validators.description('а' * 201), isNotNull);
+  });
 }

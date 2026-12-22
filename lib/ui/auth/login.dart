@@ -5,8 +5,12 @@ import 'package:provider/provider.dart';
 import '../../core/validators.dart';
 import '../../router/app_router.dart';
 import '../../state/auth_provider.dart';
+import '../common/app_widgets.dart';
+import '../common/mascot.dart';
 import '../common/password_field.dart';
+import '../common/form_widgets.dart';
 
+/// Загвар: «02 · Нэвтрэх».
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -38,21 +42,18 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
             children: [
-              Text('Silk Road Cargo', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 32),
-              Text('Тавтай морил', style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              const Text('Ачаагаа хянахын тулд нэвтэрнэ үү.'),
-              const SizedBox(height: 32),
+              const ScreenHeading(title: 'Нэвтрэх', subtitle: 'Тавтай морил'),
+              const SizedBox(height: 20),
+              const Center(child: MascotImage(Mascot.wave, size: 120)),
+              const SizedBox(height: 24),
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
@@ -61,49 +62,31 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: Validators.phone,
                 decoration: const InputDecoration(
                   labelText: 'Утасны дугаар',
-                  hintText: 'Утасны дугаараа оруулна уу',
                   counterText: '',
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               PasswordField(
                 controller: _password,
                 label: 'Нууц үг',
-                hint: 'Нууц үгээ оруулна уу',
                 validator: Validators.password,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
               ),
-              if (auth.error != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  auth.error!,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
+              if (auth.error != null) ErrorBanner(auth.error!),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: auth.busy ? null : _submit,
-                child: auth.busy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Нэвтрэх'),
+              SubmitButton(
+                label: 'Нэвтрэх',
+                busy: auth.busy,
+                onPressed: _submit,
               ),
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Шинэ хэрэглэгч үү?'),
-                  TextButton(
-                    onPressed: () {
-                      auth.clearError();
-                      context.go(Routes.register);
-                    },
-                    child: const Text('Бүртгэл үүсгэх'),
-                  ),
-                ],
+              TextButton(
+                onPressed: () {
+                  auth.clearError();
+                  context.go(Routes.register);
+                },
+                child: const Text('Бүртгэл үүсгэх'),
               ),
             ],
           ),

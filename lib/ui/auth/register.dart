@@ -5,8 +5,12 @@ import 'package:provider/provider.dart';
 import '../../core/validators.dart';
 import '../../router/app_router.dart';
 import '../../state/auth_provider.dart';
+import '../common/app_widgets.dart';
 import '../common/password_field.dart';
+import '../theme/app_theme.dart';
+import '../common/form_widgets.dart';
 
+/// Загвар: «03 · Бүртгүүлэх».
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -48,37 +52,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Буцах',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _backToLogin,
-        ),
-      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
-              Text('Бүртгүүлэх', style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              const Text('Ачаагаа бүртгэхийн тулд бүртгэл үүсгэнэ үү.'),
-              const SizedBox(height: 24),
+              TopBar(leading: CircleIconButton.back(onPressed: _backToLogin)),
+              const SizedBox(height: 16),
+              const ScreenHeading(
+                title: 'Бүртгүүлэх',
+                subtitle: 'Шинэ бүртгэл үүсгэх',
+              ),
+              const SizedBox(height: 32),
               TextFormField(
                 controller: _name,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 validator: Validators.name,
-                decoration: const InputDecoration(
-                  labelText: 'Нэр',
-                  hintText: 'Нэрээ оруулна уу',
-                ),
+                decoration: const InputDecoration(labelText: 'Нэр'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
@@ -87,43 +83,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 validator: Validators.phone,
                 decoration: const InputDecoration(
                   labelText: 'Утасны дугаар',
-                  hintText: 'Утасны дугаараа оруулна уу',
                   counterText: '',
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               PasswordField(
                 controller: _password,
                 label: 'Нууц үг',
-                hint: 'Нууц үгээ оруулна уу',
                 validator: Validators.password,
                 textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               PasswordField(
                 controller: _confirm,
                 label: 'Нууц үг давтах',
-                hint: 'Нууц үгээ давтан оруулна уу',
                 validator: (v) => Validators.confirmPassword(v, _password.text),
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
               ),
-              if (auth.error != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  auth.error!,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: auth.busy ? null : _submit,
-                child: auth.busy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Бүртгүүлэх'),
+              if (auth.error != null) ErrorBanner(auth.error!),
+              const SizedBox(height: 28),
+              SubmitButton(
+                label: 'Бүртгүүлэх',
+                busy: auth.busy,
+                onPressed: _submit,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('Бүртгэлтэй юу?', style: AppText.subtitle),
+                  TextButton(
+                    onPressed: _backToLogin,
+                    child: const Text('Нэвтрэх'),
+                  ),
+                ],
               ),
             ],
           ),

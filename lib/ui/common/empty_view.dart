@@ -1,42 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+import 'mascot.dart';
+
+/// Загвар: «Төлөв · Хоосон».
 class EmptyView extends StatelessWidget {
   const EmptyView({
     super.key,
     required this.title,
     this.message,
-    this.icon = Icons.inventory_2_outlined,
+    this.mascot = Mascot.sleep,
     this.action,
   });
 
   final String title;
   final String? message;
-  final IconData icon;
+  final Mascot mascot;
 
   /// Жишээ нь «Ачаа нэмэх» товч.
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 72, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
+            MascotImage(mascot, size: 180),
+            const SizedBox(height: 24),
+            Text(title, style: AppText.section, textAlign: TextAlign.center),
             if (message != null) ...[
-              const SizedBox(height: 8),
-              Text(message!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              Text(
+                message!,
+                style: AppText.subtitle,
+                textAlign: TextAlign.center,
+              ),
             ],
-            if (action != null) ...[const SizedBox(height: 24), action!],
+            if (action != null) ...[const SizedBox(height: 28), action!],
           ],
         ),
       ),

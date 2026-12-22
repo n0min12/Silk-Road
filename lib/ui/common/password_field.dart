@@ -6,7 +6,6 @@ class PasswordField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.label,
-    required this.hint,
     this.validator,
     this.textInputAction,
     this.onFieldSubmitted,
@@ -14,7 +13,6 @@ class PasswordField extends StatefulWidget {
 
   final TextEditingController controller;
   final String label;
-  final String hint;
   final FormFieldValidator<String>? validator;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
@@ -36,13 +34,13 @@ class _PasswordFieldState extends State<PasswordField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       decoration: InputDecoration(
         labelText: widget.label,
-        hintText: widget.hint,
         suffixIcon: IconButton(
           tooltip: _obscure ? 'Харуулах' : 'Нуух',
           icon: Icon(
             _obscure
                 ? Icons.visibility_outlined
                 : Icons.visibility_off_outlined,
+            size: 20,
           ),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),
