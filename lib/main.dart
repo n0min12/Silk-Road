@@ -8,16 +8,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'data/local/app_database.dart';
 import 'data/local/session_storage.dart';
+import 'data/local/shipment_sync_store.dart';
+import 'data/remote/firestore_shipment_remote.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/shipment_repository.dart';
+import 'data/repositories/synced_shipment_repository.dart';
 import 'firebase_options.dart';
+import 'state/admin_shipments_provider.dart';
 import 'state/auth_provider.dart';
 import 'state/user_shipments_provider.dart';
+import 'ui/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    // Хоосон цагаан дэлгэцийн оронд шалтгааныг харуулна (жишээ нь
+    // `flutterfire configure` хийгдээгүй платформ дээр ажиллуулсан).
+    runApp(_StartupError('$e'));
+    return;
+  }
 
   // Өгөгдлийн давхарга: SQLite (төхөөрөмж) + Firebase (сервер).
   final database = await AppDatabase.open();
@@ -27,7 +41,12 @@ Future<void> main() async {
     FirebaseAuth.instance,
     FirebaseFirestore.instance,
   );
-  final shipmentRepository = SqliteShipmentRepository(database);
+  // Ачаа: SQLite + Firestore (синк). Rules: firestore.rules.
+  final ShipmentRepository shipmentRepository = SyncedShipmentRepository(
+    SqliteShipmentRepository(database),
+    ShipmentSyncStore(database),
+    FirestoreShipmentRemote(FirebaseFirestore.instance, FirebaseAuth.instance),
+  );
 
   // Төлвийн давхарга. restoreSession() дуустал splash харагдана.
   final auth = AuthProvider(authRepository, SessionStorage(prefs))
@@ -44,9 +63,58 @@ Future<void> main() async {
           create: (_) => UserShipmentsProvider(shipmentRepository),
           update: (_, auth, shipments) => shipments!..setUser(auth.user),
         ),
-        // TODO (өдөр 4): AdminShipmentsProvider.
+        // Админ нэвтэрсэн үед бүх ачааг ачаална.
+        ChangeNotifierProxyProvider<AuthProvider, AdminShipmentsProvider>(
+          create: (_) => AdminShipmentsProvider(shipmentRepository),
+          update: (_, auth, shipments) => shipments!..setUser(auth.user),
+        ),
       ],
       child: const CargoApp(),
     ),
   );
+}
+
+/// Firebase эхлүүлж чадаагүй үеийн дэлгэц.
+class _StartupError extends StatelessWidget {
+  const _StartupError(this.details);
+
+  final String details;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
+      home: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Firebase эхэлсэнгүй',
+                  style: AppText.section,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Энэ платформд Firebase тохируулагдаагүй байж магадгүй. '
+                  '`flutterfire configure` ажиллуулна уу.',
+                  style: AppText.subtitle,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                SelectableText(
+                  details,
+                  style: AppText.caption,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

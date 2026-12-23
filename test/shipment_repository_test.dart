@@ -192,4 +192,160 @@ void main() {
       expect(repo.delete(actor: alice, id: 999), throwsA(isA<RuleViolation>()));
     });
   });
+
+  group('админ: жагсаалт', () {
+    test('бүх ачаа эзэмшигчийн нэр, утастай, шинэ нь эхэндээ', () async {
+      var t = DateTime(2026, 12, 1);
+      repo = SqliteShipmentRepository(
+        database,
+        clock: () => t = t.add(const Duration(hours: 1)),
+      );
+      await repo.create(
+        owner: alice,
+        trackingCode: 'AAAA1111',
+        description: '1',
+      );
+      await repo.create(owner: bob, trackingCode: 'BBBB2222', description: '2');
+
+      final list = await repo.listAll(actor: admin);
+      expect(list.map((s) => s.trackingCode), ['BBBB2222', 'AAAA1111']);
+      expect(list.first.ownerName, 'Бат');
+      expect(list.first.ownerPhone, '88112233');
+    });
+
+    test('энгийн хэрэглэгч бүх ачааг харахгүй', () {
+      expect(repo.listAll(actor: alice), throwsA(isA<PermissionDenied>()));
+    });
+
+    test('findById эзэмшигчийн мэдээлэлтэй', () async {
+      final s = await repo.create(
+        owner: alice,
+        trackingCode: 'AAAA1111',
+        description: 'x',
+      );
+      final found = await repo.findById(s.id);
+      expect(found!.ownerName, 'Алис');
+      expect(found.ownerPhone, '99112233');
+    });
+  });
+
+  group('админ: жин ба үнэ', () {
+    late int id;
+
+    setUp(() async {
+      id = (await repo.create(
+        owner: alice,
+        trackingCode: 'AAAA1111',
+        description: 'x',
+      )).id;
+    });
+
+    test('«Агуулахад ирсэн» төлөвт жин хадгалж, үнийг тооцно', () async {
+      await setStatus(id, ShipmentStatus.atWarehouse);
+
+      final s = await repo.setWeight(actor: admin, id: id, weightKg: 2.5);
+      expect(s.weightKg, 2.5);
+      expect(s.priceMnt, 7500); // 2.5 × 3000
+
+      // Дахин жинлэж болно; доод үнэ 3000₮.
+      final light = await repo.setWeight(actor: admin, id: id, weightKg: 0.3);
+      expect(light.priceMnt, 3000);
+      final stored = await repo.findById(id);
+      expect(stored!.weightKg, 0.3);
+      expect(stored.priceMnt, 3000);
+    });
+
+    test('өөр төлөвт жинлэхгүй', () async {
+      await expectLater(
+        repo.setWeight(actor: admin, id: id, weightKg: 2),
+        throwsA(isA<RuleViolation>()),
+      );
+      await setStatus(id, ShipmentStatus.inTransit);
+      await expectLater(
+        repo.setWeight(actor: admin, id: id, weightKg: 2),
+        throwsA(isA<RuleViolation>()),
+      );
+    });
+
+    test('буруу жин, хэрэглэгчийн эрх', () async {
+      await setStatus(id, ShipmentStatus.atWarehouse);
+      for (final kg in [0.0, -1.0, 1000.5]) {
+        await expectLater(
+          repo.setWeight(actor: admin, id: id, weightKg: kg),
+          throwsA(isA<RuleViolation>()),
+        );
+      }
+      await expectLater(
+        repo.setWeight(actor: alice, id: id, weightKg: 2),
+        throwsA(isA<PermissionDenied>()),
+      );
+      expect((await repo.findById(id))!.weightKg, isNull);
+    });
+  });
+
+  group('админ: төлөв солих', () {
+    late int id;
+
+    setUp(() async {
+      id = (await repo.create(
+        owner: alice,
+        trackingCode: 'AAAA1111',
+        description: 'x',
+      )).id;
+    });
+
+    test('бүтэн замнал: алхам бүр түүхэнд бичигдэнэ', () async {
+      await repo.changeStatus(
+        actor: admin,
+        id: id,
+        to: ShipmentStatus.atWarehouse,
+      );
+      await repo.setWeight(actor: admin, id: id, weightKg: 1.2);
+      for (final to in [
+        ShipmentStatus.inTransit,
+        ShipmentStatus.arrivedUb,
+        ShipmentStatus.delivered,
+      ]) {
+        final s = await repo.changeStatus(actor: admin, id: id, to: to);
+        expect(s.status, to);
+      }
+
+      final history = await repo.history(id);
+      expect(history.map((h) => h.status), ShipmentStatus.values);
+      expect((await repo.findById(id))!.priceMnt, 3600);
+    });
+
+    test('төлөв алгасахгүй, давхар дарахад хоёр дахь нь татгалзана', () async {
+      await expectLater(
+        repo.changeStatus(actor: admin, id: id, to: ShipmentStatus.inTransit),
+        throwsA(isA<RuleViolation>()),
+      );
+      await repo.changeStatus(
+        actor: admin,
+        id: id,
+        to: ShipmentStatus.atWarehouse,
+      );
+      await expectLater(
+        repo.changeStatus(actor: admin, id: id, to: ShipmentStatus.atWarehouse),
+        throwsA(isA<RuleViolation>()),
+      );
+      expect(await repo.history(id), hasLength(2));
+    });
+
+    test('жингүй ачаа «Тээвэрлэж байна» болохгүй', () async {
+      await setStatus(id, ShipmentStatus.atWarehouse);
+      await expectLater(
+        repo.changeStatus(actor: admin, id: id, to: ShipmentStatus.inTransit),
+        throwsA(isA<RuleViolation>()),
+      );
+      expect((await repo.findById(id))!.status, ShipmentStatus.atWarehouse);
+    });
+
+    test('хэрэглэгч төлөв солихгүй', () {
+      expect(
+        repo.changeStatus(actor: alice, id: id, to: ShipmentStatus.atWarehouse),
+        throwsA(isA<PermissionDenied>()),
+      );
+    });
+  });
 }

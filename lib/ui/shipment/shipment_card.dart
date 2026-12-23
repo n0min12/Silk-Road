@@ -56,14 +56,15 @@ class ShipmentCard extends StatelessWidget {
       ),
       const SizedBox(height: 10),
       Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          chip,
-          const Spacer(),
-          if (s.priceMnt != null)
-            Text(Formatters.money(s.priceMnt!), style: AppText.label)
-          else
-            const Text('Жинлээгүй', style: AppText.caption),
-          const SizedBox(width: 4),
+          Flexible(child: chip),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, right: 4),
+            child: s.priceMnt != null
+                ? Text(Formatters.money(s.priceMnt!), style: AppText.label)
+                : const Text('Жинлээгүй', style: AppText.caption),
+          ),
         ],
       ),
     ],
@@ -88,13 +89,18 @@ class ShipmentCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(s.trackingCode, style: AppText.caption),
         const SizedBox(height: 8),
+        // Нарийн дэлгэц, том фонтод чип ба «2.5 кг · 7,500₮» хоёул
+        // багтахгүй бол чипийн текст «…» болж товчлогдоно.
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            chip,
-            const Spacer(),
-            Text(
-              details.isEmpty ? 'Жинлээгүй' : details,
-              style: AppText.caption.copyWith(color: AppColors.text),
+            Flexible(child: chip),
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                details.isEmpty ? 'Жинлээгүй' : details,
+                style: AppText.caption.copyWith(color: AppColors.text),
+              ),
             ),
           ],
         ),

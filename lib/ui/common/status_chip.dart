@@ -5,7 +5,8 @@ import '../theme/app_theme.dart';
 
 /// Төлвийн өнгөт цэгтэй шошго: «● Тээвэрлэж байна».
 ///
-/// [count] өгвөл шүүлтүүрийн чип болно («● Тээвэрлэж 7»), [selected] үед хар.
+/// [count] өгвөл шүүлтүүрийн чип болно: богино нэртэй («● Тээвэрлэж 7»),
+/// [selected] үед хар.
 class StatusChip extends StatelessWidget {
   const StatusChip({
     super.key,
@@ -28,7 +29,7 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : AppColors.text;
     final dot = AppColors.status(status);
-    final text = count == null ? status.label : '${status.label} $count';
+    final text = count == null ? status.label : '${status.shortLabel} $count';
 
     return Material(
       color: selected ? AppColors.text : background,
@@ -53,11 +54,15 @@ class StatusChip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                text,
-                style: AppText.caption.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

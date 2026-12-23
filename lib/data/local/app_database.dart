@@ -13,7 +13,7 @@ class AppDatabase {
   final Database db;
 
   static const _fileName = 'silk_road.db';
-  static const _version = 2;
+  static const _version = 3;
 
   /// [path]-ийг тестэд `inMemoryDatabasePath` болгож дамжуулна.
   static Future<AppDatabase> open({String? path}) async {
@@ -34,6 +34,12 @@ class AppDatabase {
         // v2: Firebase Auth-ийн uid-ийг хадгалах багана.
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE users ADD COLUMN firebase_uid TEXT');
+        }
+        // v3: Firestore-д хадгалагдсан эсэх (ачааны синк).
+        if (oldVersion < 3) {
+          await db.execute(
+            'ALTER TABLE shipments ADD COLUMN synced INTEGER NOT NULL DEFAULT 0',
+          );
         }
       },
     );
@@ -71,7 +77,9 @@ class AppDatabase {
       status        TEXT    NOT NULL DEFAULT 'registered'
                     CHECK (status IN ($_statuses)),
       created_at    TEXT    NOT NULL,
-      updated_at    TEXT    NOT NULL
+      updated_at    TEXT    NOT NULL,
+      -- 1: Firestore-д байгаа нь баталгаажсан, 0: зөвхөн төхөөрөмж дээр.
+      synced        INTEGER NOT NULL DEFAULT 0
     )''',
     '''
     CREATE TABLE status_history (

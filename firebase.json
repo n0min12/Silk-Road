@@ -17,8 +17,17 @@
         "lib/firebase_options.dart": {
           "projectId": "silk-road-1707a",
           "configurations": {
-            "android": "1:690409252891:android:3b979ca3ba0052f62830be"
+            "android": "1:690409252891:android:3b979ca3ba0052f62830be",
+            "ios": "1:690409252891:ios:16b4855fcd0ef5a22830be"
           }
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "silk-road-1707a",
+          "appId": "1:690409252891:ios:16b4855fcd0ef5a22830be",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
         }
       }
     }

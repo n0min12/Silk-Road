@@ -3,18 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:silk_road/core/errors.dart';
 import 'package:silk_road/data/local/session_storage.dart';
 import 'package:silk_road/data/repositories/auth_repository.dart';
 import 'package:silk_road/data/repositories/shipment_repository.dart';
 import 'package:silk_road/domain/models/app_user.dart';
-import 'package:silk_road/domain/models/shipment.dart';
 import 'package:silk_road/domain/models/shipment_status.dart';
-import 'package:silk_road/domain/models/status_history.dart';
 import 'package:silk_road/router/app_router.dart';
 import 'package:silk_road/state/auth_provider.dart';
 import 'package:silk_road/state/user_shipments_provider.dart';
 import 'package:silk_road/ui/theme/app_theme.dart';
+
+import 'fakes/memory_shipment_repository.dart';
 
 final _user = AppUser(
   id: 1,
@@ -42,69 +41,10 @@ class _AuthRepo implements AuthRepository {
   Future<void> logout() async {}
 }
 
-/// SQLite-гүй, санах ойн repository (дүрмүүдийг SqliteShipmentRepository-ийн
-/// тест шалгадаг; энд зөвхөн UI урсгал).
-class _MemoryRepo implements ShipmentRepository {
-  final _items = <Shipment>[];
-  var _nextId = 1;
-
-  @override
-  Future<List<Shipment>> listByOwner(int ownerId) async =>
-      _items.where((s) => s.ownerId == ownerId).toList().reversed.toList();
-
-  @override
-  Future<Shipment?> findById(int id) async =>
-      _items.where((s) => s.id == id).firstOrNull;
-
-  @override
-  Future<List<StatusHistory>> history(int shipmentId) async => [
-    StatusHistory(
-      id: shipmentId,
-      shipmentId: shipmentId,
-      status: ShipmentStatus.registered,
-      changedAt: DateTime(2026, 12, 18, 9, 30),
-    ),
-  ];
-
-  @override
-  Future<Shipment> create({
-    required AppUser owner,
-    required String trackingCode,
-    required String description,
-  }) async {
-    final code = SqliteShipmentRepository.normalizeCode(trackingCode);
-    if (_items.any((s) => s.trackingCode == code)) {
-      throw const RuleViolation('Энэ трак код бүртгэлтэй байна.');
-    }
-    final s = Shipment(
-      id: _nextId++,
-      ownerId: owner.id,
-      trackingCode: code,
-      description: description.trim(),
-      status: ShipmentStatus.registered,
-      createdAt: DateTime(2026, 12, 18),
-      updatedAt: DateTime(2026, 12, 18),
-    );
-    _items.add(s);
-    return s;
-  }
-
-  @override
-  Future<Shipment> updateDescription({
-    required AppUser actor,
-    required int id,
-    required String description,
-  }) async {
-    final i = _items.indexWhere((s) => s.id == id);
-    return _items[i] = _items[i].copyWith(description: description.trim());
-  }
-
-  @override
-  Future<void> delete({required AppUser actor, required int id}) async =>
-      _items.removeWhere((s) => s.id == id);
-}
-
-Future<void> _pumpApp(WidgetTester tester, _MemoryRepo repo) async {
+Future<void> _pumpApp(
+  WidgetTester tester,
+  MemoryShipmentRepository repo,
+) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final auth = AuthProvider(_AuthRepo(), SessionStorage(prefs));
@@ -132,7 +72,7 @@ void main() {
   testWidgets('жагсаалт → нэмэх → дэлгэрэнгүй → засах → устгах', (
     tester,
   ) async {
-    final repo = _MemoryRepo();
+    final repo = MemoryShipmentRepository();
     await _pumpApp(tester, repo);
 
     // Хоосон төлөв.
@@ -191,7 +131,7 @@ void main() {
   });
 
   testWidgets('давхар трак кодонд алдаа харуулна', (tester) async {
-    final repo = _MemoryRepo();
+    final repo = MemoryShipmentRepository();
     await repo.create(owner: _user, trackingCode: 'AAAA1111', description: 'x');
     await _pumpApp(tester, repo);
 
@@ -207,13 +147,13 @@ void main() {
   });
 
   testWidgets('явж буй ачаанд Засах/Устгах харагдахгүй', (tester) async {
-    final repo = _MemoryRepo();
+    final repo = MemoryShipmentRepository();
     final s = await repo.create(
       owner: _user,
       trackingCode: 'AAAA1111',
       description: 'x',
     );
-    repo._items[0] = s.copyWith(
+    repo.items[0] = s.copyWith(
       status: ShipmentStatus.inTransit,
       weightKg: 2.5,
       priceMnt: 7500,

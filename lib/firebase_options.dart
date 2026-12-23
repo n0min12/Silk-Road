@@ -26,10 +26,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -58,5 +55,14 @@ class DefaultFirebaseOptions {
     messagingSenderId: '690409252891',
     projectId: 'silk-road-1707a',
     storageBucket: 'silk-road-1707a.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyDRXiBPmTG5KZdAuGdRnSUaLInBSii3AII',
+    appId: '1:690409252891:ios:16b4855fcd0ef5a22830be',
+    messagingSenderId: '690409252891',
+    projectId: 'silk-road-1707a',
+    storageBucket: 'silk-road-1707a.firebasestorage.app',
+    iosBundleId: 'mn.edu.silkRoad',
   );
 }

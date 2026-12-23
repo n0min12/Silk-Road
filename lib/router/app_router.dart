@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../state/auth_provider.dart';
 import '../ui/admin/admin_home.dart';
+import '../ui/admin/admin_shipment_detail.dart';
 import '../ui/auth/login.dart';
 import '../ui/auth/register.dart';
 import '../ui/auth/splash.dart';
@@ -20,6 +21,9 @@ abstract final class Routes {
   static const newShipment = '/user/new';
   static String shipment(int id) => '/user/shipments/$id';
   static String editShipment(int id) => '/user/shipments/$id/edit';
+
+  // Админ: «08 · Админ — дэлгэрэнгүй» (жин, үнэ, төлөв).
+  static String adminShipment(int id) => '/admin/shipments/$id';
 }
 
 GoRouter createRouter(AuthProvider auth) => GoRouter(
@@ -56,7 +60,17 @@ GoRouter createRouter(AuthProvider auth) => GoRouter(
         ),
       ],
     ),
-    GoRoute(path: Routes.admin, builder: (_, _) => const AdminHomeScreen()),
+    GoRoute(
+      path: Routes.admin,
+      builder: (_, _) => const AdminHomeScreen(),
+      routes: [
+        GoRoute(
+          path: 'shipments/:id',
+          builder: (_, state) =>
+              AdminShipmentDetailScreen(id: _id(state.pathParameters['id'])),
+        ),
+      ],
+    ),
   ],
 );
 
