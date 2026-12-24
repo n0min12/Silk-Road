@@ -131,6 +131,12 @@ void main() {
     expect(find.text('Бүртгүүлсэн 1'), findsOneWidget);
     expect(find.text('Тээвэрлэж 1'), findsOneWidget);
 
+    // Трак кодоор (жижиг үсгээр ч) хайх.
+    await tester.enterText(find.byType(TextField), 'cd2026');
+    await tester.pumpAndSettle();
+    expect(find.text('CD20261221YY'), findsOneWidget);
+    expect(find.text('YT2026120501CN'), findsNothing);
+
     // Олдохгүй хайлт → «Шүүлтүүр арилгах».
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pumpAndSettle();
@@ -188,13 +194,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.items.first.status, ShipmentStatus.atWarehouse);
 
-    // Жингүй тул тээвэрлэх товч идэвхгүй.
-    expect(find.text('Эхлээд жинг хадгална уу.'), findsOneWidget);
+    // Дүрэм зөрчвөл алдаа: жинлээгүй ачааг тээвэрлэхгүй.
     final nextButton = find.widgetWithText(
       FilledButton,
       'Дараагийн төлөв: Тээвэрлэж байна →',
     );
-    expect(tester.widget<FilledButton>(nextButton).onPressed, isNull);
+    await tester.tap(nextButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Жинлээгүй ачааг тээвэрлэх боломжгүй.'), findsOneWidget);
+    expect(find.text('Төлөв солих уу?'), findsNothing); // цонх гарахгүй
+    expect(repo.items.first.status, ShipmentStatus.atWarehouse);
 
     // Буруу жин → validator.
     expect(tester.widget<TextFormField>(field).enabled, isTrue);
@@ -211,6 +220,7 @@ void main() {
     await tester.tap(find.text('Жин хадгалах'));
     await tester.pumpAndSettle();
     expect(find.text('Жин хадгалагдлаа'), findsOneWidget);
+    expect(find.text('Жинлээгүй ачааг тээвэрлэх боломжгүй.'), findsNothing);
     expect(repo.items.first.weightKg, 2.5);
     expect(repo.items.first.priceMnt, 7500);
     expect(find.text('Жин шинэчлэх'), findsOneWidget);

@@ -115,7 +115,13 @@ class _Content extends StatelessWidget {
 
     return RefreshIndicator(
       color: AppColors.text,
-      onRefresh: detail.load,
+      // Түүх (detail) ба ачаа өөрөө (жагсаалт) хоёулаа серверээс шинэчлэгдэнэ:
+      // дэлгэц ачааг жагсаалтаас уншдаг тул зөвхөн түүхийг шинэчилбэл
+      // өөр утаснаас солигдсон төлөв харагдахгүй.
+      onRefresh: () => Future.wait([
+        detail.load(),
+        context.read<UserShipmentsProvider>().refresh(),
+      ]),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [

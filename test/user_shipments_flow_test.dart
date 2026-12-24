@@ -174,4 +174,41 @@ void main() {
     expect(find.text('АЧАА ЗАСАХ'), findsNothing);
     expect(find.text('Алдаа гарлаа'), findsOneWidget);
   });
+
+  testWidgets('дэлгэрэнгүйг доош татахад админы шинэ төлөв, түүх ирнэ', (
+    tester,
+  ) async {
+    final repo = MemoryShipmentRepository();
+    final s = await repo.create(
+      owner: _user,
+      trackingCode: 'AAAA1111',
+      description: 'x',
+    );
+    await _pumpApp(tester, repo);
+    await tester.tap(find.text('AAAA1111'));
+    await tester.pumpAndSettle();
+    expect(find.text('Засах'), findsOneWidget);
+
+    // Админ өөр утаснаас «Агуулахад ирсэн» болгов.
+    final admin = AppUser(
+      id: 99,
+      name: 'Админ',
+      phone: '99000000',
+      role: UserRole.admin,
+      createdAt: DateTime(2026),
+    );
+    repo.now = DateTime(2026, 12, 20, 11, 20);
+    await repo.changeStatus(
+      actor: admin,
+      id: s.id,
+      to: ShipmentStatus.atWarehouse,
+    );
+
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    // Төлөв солигдсон тул засах боломжгүй; түүхэнд шинэ огноо.
+    expect(find.text('Засах'), findsNothing);
+    expect(find.text('2026-12-20 11:20'), findsOneWidget);
+  });
 }

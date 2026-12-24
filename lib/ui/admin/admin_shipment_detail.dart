@@ -10,6 +10,7 @@ import '../../data/repositories/shipment_repository.dart';
 import '../../domain/models/shipment.dart';
 import '../../domain/models/shipment_status.dart';
 import '../../domain/pricing.dart';
+import '../../domain/shipment_rules.dart';
 import '../../router/app_router.dart';
 import '../../state/admin_shipments_provider.dart';
 import '../../state/auth_provider.dart';
@@ -113,7 +114,13 @@ class _Content extends StatelessWidget {
     final s = shipment;
     return RefreshIndicator(
       color: AppColors.text,
-      onRefresh: detail.load,
+      // Түүх (detail) ба ачаа өөрөө (жагсаалт) хоёулаа серверээс шинэчлэгдэнэ:
+      // дэлгэц ачааг жагсаалтаас уншдаг тул зөвхөн түүхийг шинэчилбэл
+      // өөр утаснаас солигдсон төлөв харагдахгүй.
+      onRefresh: () => Future.wait([
+        detail.load(),
+        context.read<AdminShipmentsProvider>().refresh(),
+      ]),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -343,6 +350,9 @@ class _WeightCardState extends State<_WeightCard> {
 }
 
 /// «Дараагийн төлөв: Тээвэрлэж байна →». Буцаах боломжгүй тул баталгаажуулна.
+///
+/// Дүрэм зөрчвөл (жишээ нь жинлээгүй ачааг тээвэрлэх) [ShipmentRules]-ийн
+/// алдааг улаан хүрээтэй харуулна: дүрэм UI-д давхар бичигдэхгүй.
 class _NextStatusBar extends StatefulWidget {
   const _NextStatusBar({required this.shipment});
 
@@ -354,9 +364,29 @@ class _NextStatusBar extends StatefulWidget {
 
 class _NextStatusBarState extends State<_NextStatusBar> {
   bool _busy = false;
+  String? _error;
+
+  @override
+  void didUpdateWidget(_NextStatusBar old) {
+    super.didUpdateWidget(old);
+    // Жин хадгалагдах, төлөв солигдоход хуучин алдаа хамаагүй болно.
+    if (old.shipment.status != widget.shipment.status ||
+        old.shipment.weightKg != widget.shipment.weightKg) {
+      _error = null;
+    }
+  }
 
   Future<void> _advance(ShipmentStatus next) async {
     final s = widget.shipment;
+    // Баталгаажуулах цонхноос өмнө дүрмийг шалгана.
+    try {
+      ShipmentRules.ensureTransition(s, next);
+    } on RuleViolation catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
+    setState(() => _error = null);
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -384,6 +414,7 @@ class _NextStatusBarState extends State<_NextStatusBar> {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final detail = context.read<ShipmentDetailProvider>();
+    String? error;
     try {
       await context.read<AdminShipmentsProvider>().changeStatus(s.id, next);
       // Түүхэнд шинэ мөр нэмэгдсэн.
@@ -392,27 +423,22 @@ class _NextStatusBarState extends State<_NextStatusBar> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('«${next.label}» боллоо')));
     } on AppException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      // Repository / сервер дээрх дүрэм, эрхийн алдаа.
+      error = e.message;
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Төлөв сольж чадсангүй.')),
-      );
+      error = 'Төлөв сольж чадсангүй. Дахин оролдоно уу.';
     }
-    if (mounted) setState(() => _busy = false);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.shipment;
-    final next = s.status.next;
-
-    // ShipmentRules.ensureTransition-тэй ижил: жингүй ачаа тээвэрлэгдэхгүй.
-    final blocked = next == ShipmentStatus.inTransit && !s.isWeighed;
-    final caption = next == null
-        ? 'Ачаа олгогдсон. Хүргэлт дууссан.'
-        : blocked
-        ? 'Эхлээд жинг хадгална уу.'
-        : 'Дараагийн шатанд шилжүүлэх';
+    final next = widget.shipment.status.next;
 
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -420,9 +446,13 @@ class _NextStatusBarState extends State<_NextStatusBar> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_error != null) ...[
+            ErrorBanner(_error!),
+            const SizedBox(height: 10),
+          ],
           if (next != null)
             FilledButton(
-              onPressed: blocked || _busy ? null : () => _advance(next),
+              onPressed: _busy ? null : () => _advance(next),
               child: _busy
                   ? const SizedBox.square(
                       dimension: 20,
@@ -438,7 +468,13 @@ class _NextStatusBarState extends State<_NextStatusBar> {
                     ),
             ),
           const SizedBox(height: 8),
-          Text(caption, style: AppText.caption, textAlign: TextAlign.center),
+          Text(
+            next == null
+                ? 'Ачаа олгогдсон. Хүргэлт дууссан.'
+                : 'Дараагийн шатанд шилжүүлэх',
+            style: AppText.caption,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
