@@ -130,6 +130,62 @@ void main() {
     expect(await repo.listByOwner(_user.id), isEmpty);
   });
 
+  testWidgets('засахаас хадгалалгүй гарахад баталгаажуулалт асууна', (
+    tester,
+  ) async {
+    final repo = MemoryShipmentRepository();
+    await repo.create(
+      owner: _user,
+      trackingCode: 'AAAA1111',
+      description: 'Ном',
+    );
+    await _pumpApp(tester, repo);
+    await tester.tap(find.text('AAAA1111'));
+    await tester.pumpAndSettle();
+
+    Future<void> openEdit() async {
+      await tester.tap(find.text('Засах'));
+      await tester.pumpAndSettle();
+      expect(find.text('АЧАА ЗАСАХ'), findsOneWidget);
+    }
+
+    // Өөрчлөлтгүй бол шууд буцна.
+    await openEdit();
+    await tester.tap(find.byTooltip('Буцах'));
+    await tester.pumpAndSettle();
+    expect(find.text('Өөрчлөлтийг хадгалахгүй юу?'), findsNothing);
+    expect(find.text('АЧАА ЗАСАХ'), findsNothing);
+
+    // Өөрчилсөн бол асууна; «Үргэлжлүүлэх» → формд үлдэнэ.
+    await openEdit();
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ном, 5 ширхэг');
+    await tester.tap(find.byTooltip('Буцах'));
+    await tester.pumpAndSettle();
+    expect(find.text('Өөрчлөлтийг хадгалахгүй юу?'), findsOneWidget);
+    await tester.tap(find.text('Үргэлжлүүлэх'));
+    await tester.pumpAndSettle();
+    expect(find.text('АЧАА ЗАСАХ'), findsOneWidget);
+    expect(find.text('Ном, 5 ширхэг'), findsOneWidget);
+
+    // Андройдын буцах товч ч мөн асууна; «Хадгалахгүй гарах» → өөрчлөгдөхгүй.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Өөрчлөлтийг хадгалахгүй юу?'), findsOneWidget);
+    await tester.tap(find.text('Хадгалахгүй гарах'));
+    await tester.pumpAndSettle();
+    expect(find.text('АЧАА ЗАСАХ'), findsNothing);
+    expect(find.text('Хүргэлтийн явц'), findsOneWidget);
+    expect((await repo.listByOwner(_user.id)).single.description, 'Ном');
+
+    // Хадгалсны дараа асуухгүй.
+    await openEdit();
+    await tester.enterText(find.byType(TextFormField).at(1), 'Ном, 2 ширхэг');
+    await tester.tap(find.text('Хадгалах'));
+    await tester.pumpAndSettle();
+    expect(find.text('Өөрчлөлтийг хадгалахгүй юу?'), findsNothing);
+    expect(find.text('Ном, 2 ширхэг'), findsOneWidget);
+  });
+
   testWidgets('давхар трак кодонд алдаа харуулна', (tester) async {
     final repo = MemoryShipmentRepository();
     await repo.create(owner: _user, trackingCode: 'AAAA1111', description: 'x');

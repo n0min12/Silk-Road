@@ -90,15 +90,69 @@ class _FormBodyState extends State<_FormBody> {
     text: widget.editing?.description,
   );
   bool _busy = false;
+  bool _saved = false;
+  bool _dirty = false;
   String? _error;
 
   bool get _isEdit => widget.editing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _code.addListener(_updateDirty);
+    _description.addListener(_updateDirty);
+  }
 
   @override
   void dispose() {
     _code.dispose();
     _description.dispose();
     super.dispose();
+  }
+
+  /// Хадгалаагүй өөрчлөлт байгаа эсэх. Засах үед анхны тайлбартай,
+  /// шинэ ачаа нэмэх үед хоосон талбартай харьцуулна.
+  void _updateDirty() {
+    final original = widget.editing;
+    final dirty = original != null
+        ? _description.text.trim() != original.description.trim()
+        : _code.text.trim().isNotEmpty || _description.text.trim().isNotEmpty;
+    if (dirty != _dirty) setState(() => _dirty = dirty);
+  }
+
+  /// Буцах товч: өөрчлөлт байвал баталгаажуулалт асууна.
+  Future<void> _leave() async {
+    if (_dirty && !_saved && !await _confirmDiscard()) return;
+    if (mounted) _close(context);
+  }
+
+  Future<bool> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.card,
+        title: Text(
+          _isEdit ? 'Өөрчлөлтийг хадгалахгүй юу?' : 'Ачаа нэмэхээ болих уу?',
+          style: AppText.section,
+        ),
+        content: const Text(
+          'Хадгалаагүй өөрчлөлт устах болно.',
+          style: AppText.subtitle,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Үргэлжлүүлэх'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Хадгалахгүй гарах'),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
   }
 
   Future<void> _submit() async {
@@ -121,6 +175,7 @@ class _FormBodyState extends State<_FormBody> {
         );
       }
       if (!mounted) return;
+      setState(() => _saved = true);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -140,6 +195,17 @@ class _FormBodyState extends State<_FormBody> {
 
   @override
   Widget build(BuildContext context) {
+    // Андройдын буцах товч, iOS-ийн swipe-ийг мөн барьж авна.
+    return PopScope(
+      canPop: !_dirty || _saved,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Form(
@@ -147,11 +213,7 @@ class _FormBodyState extends State<_FormBody> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
-              TopBar(
-                leading: CircleIconButton.back(
-                  onPressed: () => _close(context),
-                ),
-              ),
+              TopBar(leading: CircleIconButton.back(onPressed: _leave)),
               const SizedBox(height: 16),
               ScreenHeading(
                 title: _isEdit ? 'Ачаа засах' : 'Шинэ ачаа',

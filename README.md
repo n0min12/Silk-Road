@@ -26,6 +26,20 @@ Security Rules-ийг Firebase руу илгээх (`firestore.rules` өөрчл
 firebase deploy --only firestore:rules
 ```
 
+## APK
+
+```bash
+flutter build apk --release
+# → build/app/outputs/flutter-apk/app-release.apk (~61 MB, arm64 + arm32 + x86_64)
+
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+- Утсан дээр суулгахдаа «Тодорхойгүй эх сурвалжаас суулгах»-ыг зөвшөөрнө.
+- Хэмжээг багасгах бол `flutter build apk --release --split-per-abi`. Ихэнх утсанд `app-arm64-v8a-release.apk` тохирно.
+- Release хувилбар одоогоор Flutter-ийн debug түлхүүрээр гарын үсэг зурагдсан (`android/app/build.gradle.kts`). Play Store-д оруулах бол өөрийн keystore үүсгэх шаардлагатай.
+- Апп-ын нэр «Silk Road Cargo», package `mn.edu.silk_road`. Утсан дээр интернет шаардлагатай: Firebase-ээр нэвтэрч, ачааг синк хийнэ.
+
 ### Туршилтын админ
 
 Өгөгдлийн сан анх үүсэхэд автоматаар нэмэгдэнэ (`lib/core/config.dart`).
@@ -52,6 +66,20 @@ UI, төлөв, өгөгдлийн давхарга тусдаа. Дээд да�
 Эрх (`Permissions`) ба дүрмийг (`ShipmentRules`) UI нь товч харуулах эсэхээ шийдэхэд ашиглана. Repository мөн үүнийг дахин шалгадаг, Firestore дээр Security Rules гурав дахь удаагаа шалгана.
 
 Жагсаалт бүр ачаалж буй, алдаа, хоосон, өгөгдөлтэй гэсэн 4 төлөвтэй (`lib/ui/common/`: `LoadingView`, `ErrorView`, `EmptyView`).
+
+## Загвар
+
+UI-г Figma-ийн загвараар хийсэн (360 × 800, 12 дэлгэц, «Загварын сан»). Өнгө, фонт нь `lib/ui/theme/`-д байна.
+
+- **Илгээмжийн дүр** (`assets/mascot/`): Figma-ийн эх зураг, 1024 × 1024, тунгалаг дэвсгэртэй.
+  - `wave`: splash, нэвтрэх;
+  - `sleep`: хоосон жагсаалт;
+  - `confused`: алдаа;
+  - `fly`: тээвэрлэж буй ачаа.
+- **Апп-ын дүрс** (Figma «Аппын дүрс · Тэмээ»):
+  - iOS: `ios/Runner/Assets.xcassets/AppIcon.appiconset/`;
+  - Android 8+: adaptive icon, ногоон `#6FD98A` дэвсгэр + тэмээ (`mipmap-anydpi-v26/`, `drawable-*/ic_launcher_foreground.png`);
+  - хуучин Android: `mipmap-*/ic_launcher.png`.
 
 ## Өгөгдөл: SQLite + Firebase
 
@@ -103,7 +131,7 @@ UI, төлөв, өгөгдлийн давхарга тусдаа. Дээд да�
 
 ```bash
 flutter analyze   # No issues found!
-flutter test      # 100 тест
+flutter test      # 101 тест
 ```
 
 | Хэсэг | Файл | Тоо |
@@ -117,7 +145,7 @@ flutter test      # 100 тест
 | SQLite ↔ Firestore синк | `synced_shipment_repository_test.dart` | 10 |
 | Шүүлт, формат, Firestore хөрвүүлэлт, тохиргоо, hash | бусад | 14 |
 | Provider (төлөвийн давхарга): ачаалалт, уралдааны нөхцөл, шүүлт, эрх | `providers_test.dart` | 9 |
-| **Widget**: хэрэглэгч, админы бүтэн урсгал | `*_flow_test.dart`, `widget_test.dart` | 10 |
+| **Widget**: хэрэглэгч, админы бүтэн урсгал | `*_flow_test.dart`, `widget_test.dart` | 11 |
 | **Widget**: хүргэлтийн явц | `status_timeline_test.dart` | 1 |
 | **Widget**: бүх дэлгэц 320pt өргөн, фонт 1.3× үед давхцалгүй | `layout_test.dart` | 11 |
 

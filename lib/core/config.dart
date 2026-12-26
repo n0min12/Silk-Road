@@ -1,6 +1,5 @@
 /// Аппын тогтмол тохиргоо.
 abstract final class AppConfig {
-  // TODO: Оюутны кодоо шалгаад зөв цифрийг оруулна (одоо 5 → 3000₮/кг).
   static const studentCodeLastDigit = 5;
 
   static const tariffPerKg = 2500 + 100 * studentCodeLastDigit;
