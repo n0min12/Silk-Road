@@ -103,7 +103,7 @@ UI, төлөв, өгөгдлийн давхарга тусдаа. Дээд да�
 
 ```bash
 flutter analyze   # No issues found!
-flutter test      # 78 тест
+flutter test      # 100 тест
 ```
 
 | Хэсэг | Файл | Тоо |
@@ -116,6 +116,9 @@ flutter test      # 78 тест
 | SQLite repository (CRUD, жин, төлөв) | `shipment_repository_test.dart` | 20 |
 | SQLite ↔ Firestore синк | `synced_shipment_repository_test.dart` | 10 |
 | Шүүлт, формат, Firestore хөрвүүлэлт, тохиргоо, hash | бусад | 14 |
-| **Widget**: хэрэглэгч, админы бүтэн урсгал | `*_flow_test.dart`, `widget_test.dart` | 9 |
+| Provider (төлөвийн давхарга): ачаалалт, уралдааны нөхцөл, шүүлт, эрх | `providers_test.dart` | 9 |
+| **Widget**: хэрэглэгч, админы бүтэн урсгал | `*_flow_test.dart`, `widget_test.dart` | 10 |
+| **Widget**: хүргэлтийн явц | `status_timeline_test.dart` | 1 |
+| **Widget**: бүх дэлгэц 320pt өргөн, фонт 1.3× үед давхцалгүй | `layout_test.dart` | 11 |
 
 Синкийн тестүүд хоёр тусдаа SQLite («хоёр утас») болон санах ойн хуурамч Firestore (`test/fakes/fake_shipment_remote.dart`) ашиглана. Хуурамч Firestore нь Rules-ийн гол нөхцлүүдийг дуурайдаг. Харин `firestore.rules` файлыг өөрийг нь эмулятороор тестлээгүй.

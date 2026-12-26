@@ -204,62 +204,65 @@ class _Overview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 110,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AppCard(
-                  color: AppColors.inTransit,
-                  padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
-                  child: Stack(
-                    children: [
-                      Text(
-                        '$inTransit ачаа\nзамдаа',
-                        style: AppText.label.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                          height: 1.15,
+        // Загварын өндөр 110; фонт томруулсан үед текстээ багтаан өндөрсөнө.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 110),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AppCard(
+                    color: AppColors.inTransit,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+                    child: Stack(
+                      children: [
+                        Text(
+                          '$inTransit ачаа\nзамдаа',
+                          style: AppText.label.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            height: 1.15,
+                          ),
                         ),
-                      ),
-                      const Align(
-                        alignment: Alignment.bottomRight,
-                        child: MascotImage(Mascot.fly, size: 64),
-                      ),
-                    ],
+                        const Align(
+                          alignment: Alignment.bottomRight,
+                          child: MascotImage(Mascot.fly, size: 64),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AppCard(
-                  color: AppColors.arrivedUb,
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text('$arrived', style: AppText.stat),
-                          const Spacer(),
-                          const Icon(Icons.chevron_right_rounded, size: 18),
-                        ],
-                      ),
-                      const Spacer(),
-                      Text(
-                        'ачаа УБ-д ирсэн\n— авахад бэлэн',
-                        style: AppText.caption.copyWith(
-                          color: AppColors.text,
-                          fontWeight: FontWeight.w700,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppCard(
+                    color: AppColors.arrivedUb,
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text('$arrived', style: AppText.stat),
+                            const Spacer(),
+                            const Icon(Icons.chevron_right_rounded, size: 18),
+                          ],
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        Text(
+                          'ачаа УБ-д ирсэн\n— авахад бэлэн',
+                          style: AppText.caption.copyWith(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

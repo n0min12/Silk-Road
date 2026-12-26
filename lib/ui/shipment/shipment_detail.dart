@@ -129,6 +129,7 @@ class _Content extends StatelessWidget {
             title: s.trackingCode,
             subtitle: s.description,
             style: AppText.codeTitle,
+            singleLine: true,
           ),
           const SizedBox(height: 12),
           Center(

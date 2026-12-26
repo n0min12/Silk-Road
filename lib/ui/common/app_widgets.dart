@@ -89,17 +89,28 @@ class ScreenHeading extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.style = AppText.screenTitle,
+    this.singleLine = false,
   });
 
   final String title;
   final String? subtitle;
   final TextStyle style;
 
+  /// Трак код шиг дундуураа таслагдаж болохгүй гарчиг: багтахгүй бол
+  /// хоёр мөр болохын оронд жижгэрнэ («AB2026122012345678XX» 20 тэмдэгт).
+  final bool singleLine;
+
   @override
   Widget build(BuildContext context) {
+    final text = Text(
+      title.toUpperCase(),
+      style: style,
+      textAlign: TextAlign.center,
+      maxLines: singleLine ? 1 : null,
+    );
     return Column(
       children: [
-        Text(title.toUpperCase(), style: style, textAlign: TextAlign.center),
+        if (singleLine) FittedBox(fit: BoxFit.scaleDown, child: text) else text,
         if (subtitle != null) ...[
           const SizedBox(height: 6),
           Text(subtitle!, style: AppText.subtitle, textAlign: TextAlign.center),
