@@ -118,16 +118,6 @@ flutter test --update-goldens test/screenshots/readme_screenshots.dart
 
 UI-г Figma-ийн загвараар хийсэн (360 × 800, 12 дэлгэц, «Загварын сан»). Өнгө, фонт нь `lib/ui/theme/`-д байна.
 
-- **Илгээмжийн дүр** (`assets/mascot/`): Figma-ийн эх зураг, 1024 × 1024, тунгалаг дэвсгэртэй.
-  - `wave`: splash, нэвтрэх;
-  - `sleep`: хоосон жагсаалт;
-  - `confused`: алдаа;
-  - `fly`: тээвэрлэж буй ачаа.
-- **Апп-ын дүрс** (Figma «Аппын дүрс · Тэмээ»):
-  - iOS: `ios/Runner/Assets.xcassets/AppIcon.appiconset/`;
-  - Android 8+: adaptive icon, ногоон `#6FD98A` дэвсгэр + тэмээ (`mipmap-anydpi-v26/`, `drawable-*/ic_launcher_foreground.png`);
-  - хуучин Android: `mipmap-*/ic_launcher.png`.
-
 ## Өгөгдөл: SQLite + Firebase
 
 Схем, синкийн дэлгэрэнгүй: [`lib/doc/schema.md`](lib/doc/schema.md).
