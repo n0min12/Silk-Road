@@ -51,6 +51,17 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 - Аппаас бүртгүүлсэн хүн үргэлж «Хэрэглэгч» ролетой байна.
 - Админ Firebase Auth-д `99000000@silkroad.app` и-мэйлээр бүртгэлтэй, Firestore-д `users/{uid}.role = 'admin'`.
 
+### Оюутны код ба тариф
+
+| | |
+|---|---|
+| Оюутны код | **`[23b1num2195]`** (сүүлийн цифр **5**) |
+| 1 кг-ийн тариф | 2,500 + 100 × 5 = **3,000₮** |
+| Доод үнэ | 3,000₮ |
+| Тохиргоо | `lib/core/config.dart` → `studentCodeLastDigit` |
+
+Шалгах жишээ (тариф 3,000₮): 2.5 кг → 7,500₮; 1.234 кг → 3,702₮; 0.5 кг → 3,000₮ (доод үнэ).
+
 ## Архитектур
 
 UI, төлөв, өгөгдлийн давхарга тусдаа. Дээд давхарга зөвхөн доод давхаргынхаа интерфэйсийг мэднэ.
@@ -66,6 +77,42 @@ UI, төлөв, өгөгдлийн давхарга тусдаа. Дээд да�
 Эрх (`Permissions`) ба дүрмийг (`ShipmentRules`) UI нь товч харуулах эсэхээ шийдэхэд ашиглана. Repository мөн үүнийг дахин шалгадаг, Firestore дээр Security Rules гурав дахь удаагаа шалгана.
 
 Жагсаалт бүр ачаалж буй, алдаа, хоосон, өгөгдөлтэй гэсэн 4 төлөвтэй (`lib/ui/common/`: `LoadingView`, `ErrorView`, `EmptyView`).
+
+### Хавтасны бүтэц
+
+```
+lib/
+├── main.dart              # Firebase, SQLite, repository, provider-уудыг угсрах
+├── app.dart               # MaterialApp.router, theme
+├── core/                  # config (тариф, админ), алдааны төрөл, validator, формат
+├── domain/                # цэвэр Dart: модель, үнэ, төлвийн дүрэм, эрх, шүүлт
+│   └── models/            # AppUser, Shipment, ShipmentStatus, StatusHistory
+├── data/
+│   ├── local/             # SQLite (app_database), hash, session, синкийн тэмдэглэгээ
+│   ├── remote/            # Firestore
+│   └── repositories/      # Auth (Firebase + SQLite), Shipment (SQLite + синк)
+├── state/                 # ChangeNotifier: auth, хэрэглэгч/админы жагсаалт, дэлгэрэнгүй
+├── router/                # go_router, ролийн хамгаалалт (authRedirect)
+├── ui/                    # auth, user, admin, shipment, common виджетүүд, theme
+└── doc/                   # схем (schema.md), цаасан ноорог (cargo_sketch.png)
+test/                      # unit, widget тест; fakes/ — хуурамч repository, Firestore
+firestore.rules            # Security Rules
+docs/screenshots/          # README-ийн дэлгэцийн зургууд
+```
+
+## Дэлгэцийн зураг
+
+| Нэвтрэх | Миний ачаа | Шинэ ачаа |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/1_login.png" width="220"> | <img src="docs/screenshots/2_user_home.png" width="220"> | <img src="docs/screenshots/3_new_shipment.png" width="220"> |
+| **Дэлгэрэнгүй, түүх** | **Админ: бүх ачаа** | **Админ: жин ба төлөв** |
+| <img src="docs/screenshots/4_user_detail.png" width="220"> | <img src="docs/screenshots/5_admin_home.png" width="220"> | <img src="docs/screenshots/6_admin_weigh.png" width="220"> |
+
+Зургууд нь апп-ын жинхэнэ дэлгэцүүд бөгөөд жишээ өгөгдлөөр зурагдсан. Дахин үүсгэх:
+
+```bash
+flutter test --update-goldens test/screenshots/readme_screenshots.dart
+```
 
 ## Загвар
 
@@ -150,3 +197,25 @@ flutter test      # 101 тест
 | **Widget**: бүх дэлгэц 320pt өргөн, фонт 1.3× үед давхцалгүй | `layout_test.dart` | 11 |
 
 Синкийн тестүүд хоёр тусдаа SQLite («хоёр утас») болон санах ойн хуурамч Firestore (`test/fakes/fake_shipment_remote.dart`) ашиглана. Хуурамч Firestore нь Rules-ийн гол нөхцлүүдийг дуурайдаг. Харин `firestore.rules` файлыг өөрийг нь эмулятороор тестлээгүй.
+
+## Хийж амжаагүй зүйл
+
+- **Security Rules-ийн тест.** `firestore.rules`-ийг Firebase Emulator дээр тестлээгүй. Синкийн тестүүд Rules-ийн гол нөхцлийг дуурайсан хуурамч Firestore ашигладаг.
+- **Үнийн шалгалт сервер дээр.** Rules нь үнэ 3,000₮-өөс багагүй эсэхийг л шалгадаг, `жин × тариф`-тай тэнцүү эсэхийг шалгадаггүй. Үнийг апп (`Pricing`) тооцдог.
+- **Интернетгүй үеийн админ.** Админы жинлэх, төлөв солих үйлдэл бусад төхөөрөмжид хүрэх ёстой тул интернетгүй үед хориглогдсон. Хэрэглэгч интернетгүй үед ачаа нэмж болно, дараагийн синкээр илгээгдэнэ.
+- **Нууц үг сэргээх** боломж байхгүй.
+- **Платформ.** Firebase зөвхөн Android, iOS дээр тохируулагдсан (web, desktop дээр ажиллахгүй).
+- **Release гарын үсэг.** APK нь Flutter-ийн debug түлхүүрээр гарын үсэг зурагдсан (Play Store-д оруулахад өөрийн keystore хэрэгтэй).
+
+## AI ашигласан байдал
+
+Журмын дагуу: AI хэрэгсэл ашигласан хэсгүүдийг доор бичив. Бүх кодыг уншиж, ажиллуулж, тестээр шалгасан.
+
+| Хэрэгсэл | Хаана ашигласан |
+|---|---|
+| Claude Code (Anthropic) | SQLite-ийн схем, CHECK дүрэм, моделиуд (өдөр 1) |
+| Claude Code | Бүртгүүлэх, нэвтрэх, нууц үгийн hash, session, router-ийн хамгаалалт ба тэдгээрийн тест (өдөр 2) |
+| Claude Code | Firestore-ын бүтэц, Security Rules-ийн санаа, хавтасны бүтэц, хамгаалалтын бэлтгэл |
+| Claude Code | README-ийн «Оюутны код», «Хавтасны бүтэц», «Дэлгэцийн зураг», «Хийж амжаагүй зүйл» хэсэг, дэлгэцийн зураг үүсгэх скрипт |
+
+Өөрөө хийсэн: дэлгэцийн цаасан ноорог (`lib/doc/cargo_sketch.png`), загвар (Figma), шаардлагыг задлах, Firebase төсөл үүсгэх, тохируулах, туршилт.
