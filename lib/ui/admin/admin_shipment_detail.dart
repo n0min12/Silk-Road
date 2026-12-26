@@ -35,7 +35,6 @@ class AdminShipmentDetailScreen extends StatelessWidget {
     // Гарах үед router login руу шилжихээс өмнө нэг удаа зурагдаж магадгүй.
     if (user == null) return const SizedBox.shrink();
 
-    // Төлвийн түүхийг ачаалахад хэрэглэгчийн дэлгэрэнгүйн provider-ийг
     // дахин ашиглана (Permissions.canView админд бүгдийг зөвшөөрнө).
     return ChangeNotifierProvider(
       create: (ctx) => ShipmentDetailProvider(

@@ -199,7 +199,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 }
 
-/// «📅 12-р сар 15–21»: бүртгэгдсэн огноогоор шүүнэ. Сонгосон үед «×» гарна.
 class _DateRangeButton extends StatelessWidget {
   const _DateRangeButton();
 

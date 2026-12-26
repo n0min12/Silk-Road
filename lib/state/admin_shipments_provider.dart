@@ -12,8 +12,6 @@ import '../domain/shipment_filter.dart';
 /// [setUser]-ийг AuthProvider өөрчлөгдөх бүрт ProxyProvider дуудна.
 /// Админ нэвтэрсэн үед л ачаална.
 ///
-/// Шүүлтийг санах ойд хийнэ: бүх ачаа нэг удаа ачаалагдаж, чип дээрх тоо,
-/// төлөвийн тойм, жагсаалт гурав нэг өгөгдлөөс зөрөхгүй тооцогдоно.
 class AdminShipmentsProvider extends ChangeNotifier {
   AdminShipmentsProvider(this._repository);
 
@@ -28,7 +26,6 @@ class AdminShipmentsProvider extends ChangeNotifier {
   /// Хуучин хүсэлтийн хариу шинэ хэрэглэгчийн жагсаалтыг дарахгүй байх.
   int _generation = 0;
 
-  /// Бүх ачаа (шүүлтгүй), шинэ нь эхэндээ.
   List<Shipment> get shipments => _shipments;
   bool get loading => _loading;
   String? get error => _error;
@@ -77,7 +74,6 @@ class AdminShipmentsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---- Ачаалалт ----
 
   void setUser(AppUser? user) {
     if (user?.id == _user?.id) return;
