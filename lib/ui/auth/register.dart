@@ -36,7 +36,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    // Роль энд дамжигдахгүй: repository үргэлж «user» ролоор бүртгэнэ.
     await context.read<AuthProvider>().register(
       name: _name.text,
       phone: _phone.text,

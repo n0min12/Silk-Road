@@ -7,9 +7,7 @@ import '../domain/models/shipment.dart';
 import '../domain/models/shipment_status.dart';
 
 /// Нэвтэрсэн хэрэглэгчийн ачааны жагсаалт ба нэмэх/засах/устгах.
-///
-/// [setUser]-ийг AuthProvider өөрчлөгдөх бүрт ProxyProvider дуудна:
-/// хэрэглэгч солигдвол жагсаалтыг цэвэрлээд шинээр ачаална.
+
 class UserShipmentsProvider extends ChangeNotifier {
   UserShipmentsProvider(this._repository);
 
@@ -20,7 +18,6 @@ class UserShipmentsProvider extends ChangeNotifier {
   bool _loading = false;
   String? _error;
 
-  /// Хуучин хүсэлтийн хариу шинэ хэрэглэгчийн жагсаалтыг дарахгүй байх.
   int _generation = 0;
 
   List<Shipment> get shipments => _shipments;

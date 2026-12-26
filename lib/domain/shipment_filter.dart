@@ -2,15 +2,11 @@ import 'models/shipment.dart';
 import 'models/shipment_status.dart';
 
 /// Админы жагсаалтын шүүлт: төлөв, хайлт (трак код / утас / нэр), хугацаа.
-///
-/// Flutter-ээс хамааралгүй цэвэр класс тул unit тестээр шууд шалгана.
 class ShipmentFilter {
   const ShipmentFilter({this.status, this.query = '', this.from, this.to});
 
-  /// `null` бол бүх төлөв.
   final ShipmentStatus? status;
 
-  /// Хайлтын текст. Хоосон бол хайлтгүй.
   final String query;
 
   /// Бүртгэгдсэн огнооны муж (өдрөөр, хоёр тал нь орно). `null` бол хязгааргүй.

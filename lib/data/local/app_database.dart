@@ -93,7 +93,6 @@ class AppDatabase {
     'CREATE INDEX idx_history_shipment ON status_history(shipment_id)',
   ];
 
-  /// Туршилтын админ: зөвхөн өгөгдлийн сан анх үүсэхэд нэг удаа нэмэгдэнэ.
   static Future<void> _seedAdmin(Database db) {
     final salt = PasswordHasher.generateSalt();
     return db.insert('users', {

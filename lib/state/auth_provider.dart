@@ -37,7 +37,6 @@ class AuthProvider extends ChangeNotifier {
       final id = _session.readUserId();
       if (id != null) {
         _user = await _repository.findById(id);
-        // Хэрэглэгч устсан бол хуучин session-ийг цэвэрлэнэ.
         if (_user == null) await _session.clear();
       }
     } catch (_) {
@@ -74,7 +73,6 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Амжилттай бол хэрэглэгчийг хадгалж `true`; алдаа бол [error]-т бичнэ.
   Future<bool> _run(Future<AppUser> Function() action) async {
     _busy = true;
     _error = null;

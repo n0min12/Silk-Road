@@ -37,7 +37,6 @@ class ShipmentDetailProvider extends ChangeNotifier {
     try {
       final s = await _repository.findById(id);
       if (s == null) throw const RuleViolation('Ачаа олдсонгүй.');
-      // Өөр хүний ачааны id-г URL-аар оруулсан ч харуулахгүй.
       if (!Permissions.canView(user, s)) throw const PermissionDenied();
       _shipment = s;
       _history = await _repository.history(id);
